@@ -180,5 +180,10 @@ test('practiceSites: defaults, edits, blanks hide, bad links dropped', () => {
   assert.equal(e.chapterprep_note, 'Hi there');
   assert.equal(db.practiceSites({ chapterprep_url: 'javascript:alert(1)' }).chapterprep_url, '');
   assert.equal(db.practiceSites('not json').klutch_code, 'FXZHSG');
+  assert.equal(d.connect_url, 'https://connect.fbla.org/');
+  // A setting saved before FBLA Connect existed still shows the default box.
+  assert.equal(db.practiceSites({ klutch_code: 'X' }).connect_url, 'https://connect.fbla.org/');
+  assert.equal(db.practiceSites({ connect_url: '' }).connect_url, '');
+  assert.equal(db.practiceSites({ connect_url: 'javascript:alert(1)' }).connect_url, '');
   assert.deepEqual(db.publicConfig({}).practice_sites, d);
 });

@@ -1725,14 +1725,16 @@ function linkResults() {
     </section>`;
   }).join('');
 }
-// The chapter's practice sites (KlutchPrep code, ChapterPrep join link), at
+// The chapter's practice sites (KlutchPrep code, ChapterPrep join link, FBLA
+// Connect practice tests), at
 // the top of Study & Prep. Officers edit them in the portal's Study & Prep tab.
 function practiceSites() {
   const g = cfg().practice_sites;
   if (!g) return '';
   const klutch = g.klutch_code || g.klutch_url;
   const chapter = safeUrl(g.chapterprep_url);
-  if (!klutch && !chapter) return '';
+  const connect = safeUrl(g.connect_url);
+  if (!klutch && !chapter && !connect) return '';
   return `<section class="ps-sites" aria-label="Practice sites">
     ${klutch ? `<div class="ps-site">
       <div class="ps-body"><h2>KlutchPrep</h2>${g.klutch_note ? `<p>${esc(g.klutch_note)}</p>` : ''}</div>
@@ -1744,6 +1746,10 @@ function practiceSites() {
     ${chapter ? `<div class="ps-site">
       <div class="ps-body"><h2>ChapterPrep</h2>${g.chapterprep_note ? `<p>${esc(g.chapterprep_note)}</p>` : ''}</div>
       <a class="button gold" href="${chapter}" target="_blank" rel="noopener">Join ChapterPrep${icon('external')}<span class="sr-only"> (opens in a new tab)</span></a>
+    </div>` : ''}
+    ${connect ? `<div class="ps-site">
+      <div class="ps-body"><h2>FBLA Connect</h2>${g.connect_note ? `<p>${esc(g.connect_note)}</p>` : ''}</div>
+      <a class="button gold" href="${connect}" target="_blank" rel="noopener">Open FBLA Connect${icon('external')}<span class="sr-only"> (opens in a new tab)</span></a>
     </div>` : ''}
   </section>`;
 }

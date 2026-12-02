@@ -3419,18 +3419,20 @@ function renderOfficerResources() {
   `;
 }
 
-// KlutchPrep and ChapterPrep cards at the top of the site's Study & Prep page.
+// KlutchPrep, ChapterPrep, and FBLA Connect cards at the top of the site's Study & Prep page.
 function officerPracticeSitesPanel() {
   const p = (state.config && state.config.practice_sites) || {};
   return `
     <div class="panel">
-      <div class="panel-head"><h3>KlutchPrep and ChapterPrep</h3></div>
-      <p class="hint" style="margin-top:0;">These two boxes sit at the top of the site's Study &amp; Prep page. Leave the KlutchPrep code and link blank to hide KlutchPrep, or the ChapterPrep link blank to hide ChapterPrep.</p>
+      <div class="panel-head"><h3>KlutchPrep, ChapterPrep, and FBLA Connect</h3></div>
+      <p class="hint" style="margin-top:0;">These boxes sit at the top of the site's Study &amp; Prep page. Leave the KlutchPrep code and link blank to hide KlutchPrep, or the ChapterPrep or FBLA Connect link blank to hide that box.</p>
       <div class="form-row"><label>KlutchPrep chapter code</label><input id="ps-klutch-code" maxlength="40" value="${esc(p.klutch_code || '')}" placeholder="FXZHSG" /></div>
       <div class="form-row"><label>KlutchPrep link</label><input id="ps-klutch-url" maxlength="400" value="${esc(p.klutch_url || '')}" placeholder="https://klutchprep.com/" /></div>
       <div class="form-row"><label>KlutchPrep text</label><textarea id="ps-klutch-note" rows="2" maxlength="300">${esc(p.klutch_note || '')}</textarea></div>
       <div class="form-row"><label>ChapterPrep join link</label><input id="ps-chapter-url" maxlength="400" value="${esc(p.chapterprep_url || '')}" placeholder="https://chapterprep.com/join/..." /></div>
       <div class="form-row"><label>ChapterPrep text</label><textarea id="ps-chapter-note" rows="2" maxlength="300">${esc(p.chapterprep_note || '')}</textarea></div>
+      <div class="form-row"><label>FBLA Connect link</label><input id="ps-connect-url" maxlength="400" value="${esc(p.connect_url || '')}" placeholder="https://connect.fbla.org/" /></div>
+      <div class="form-row"><label>FBLA Connect text</label><textarea id="ps-connect-note" rows="2" maxlength="300">${esc(p.connect_note || '')}</textarea></div>
       <div class="settings-row" style="gap:8px;margin-top:14px;">
         <button class="btn" id="ps-save" type="button" onclick="savePracticeSites()">Save</button>
         <a class="btn secondary" href="/#prep" target="_blank" rel="noopener">View Study &amp; Prep</a>
@@ -3443,13 +3445,15 @@ window.savePracticeSites = async function() {
   try {
     const klutch_url = $('#ps-klutch-url').value.trim();
     const chapterprep_url = $('#ps-chapter-url').value.trim();
-    for (const u of [klutch_url, chapterprep_url]) if (u && !/^https?:\/\/\S+$/i.test(u)) throw new Error('Links need to start with https://');
+    const connect_url = $('#ps-connect-url').value.trim();
+    for (const u of [klutch_url, chapterprep_url, connect_url]) if (u && !/^https?:\/\/\S+$/i.test(u)) throw new Error('Links need to start with https://');
     btn.disabled = true; btn.textContent = 'Saving...';
     await api('PUT', '/api/settings/customization', { practice_sites: {
       klutch_code: $('#ps-klutch-code').value.trim(),
-      klutch_url, chapterprep_url,
+      klutch_url, chapterprep_url, connect_url,
       klutch_note: $('#ps-klutch-note').value,
       chapterprep_note: $('#ps-chapter-note').value,
+      connect_note: $('#ps-connect-note').value,
     } });
     await loadAll(); render();
     alert('Saved. It shows on the site within about 15 seconds.');
@@ -3461,7 +3465,7 @@ window.savePracticeSites = async function() {
   }
 };
 window.resetPracticeSites = async function() {
-  if (!confirm('Put the KlutchPrep code, links, and text back to the original?')) return;
+  if (!confirm('Put the KlutchPrep code, ChapterPrep and FBLA Connect links, and all three texts back to the original?')) return;
   await api('PUT', '/api/settings/customization', { practice_sites: null });
   await loadAll(); render();
 };

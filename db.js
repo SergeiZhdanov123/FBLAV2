@@ -1739,13 +1739,15 @@ function pointsPage(value) {
 // ----- Practice sites (top of the public Study & Prep page) -----
 // One setting (practice_sites). Unsaved = these defaults; officers edit it from
 // the officer portal's Study & Prep tab. A blank code and link hides KlutchPrep,
-// a blank link hides ChapterPrep.
+// a blank link hides ChapterPrep or FBLA Connect.
 const PRACTICE_DEFAULTS = {
   klutch_code: "FXZHSG",
   klutch_url: "https://klutchprep.com/",
   klutch_note: "Use the code on the official KlutchPrep site and follow your adviser's account setup instructions.",
   chapterprep_url: "https://chapterprep.com/join/4DB1895A",
   chapterprep_note: "Once there, go to Settings in the bottom left and add your name to your profile. First name and last initial is fine if you are concerned about privacy.",
+  connect_url: "https://connect.fbla.org/",
+  connect_note: "FBLA Connect now has practice tests for competitive events. Sign in with your FBLA member account to take them.",
 };
 function practiceSites(value) {
   let v = value;
@@ -1757,6 +1759,8 @@ function practiceSites(value) {
     klutch_note: homeText(v.klutch_note, PRACTICE_DEFAULTS.klutch_note, 300),
     chapterprep_url: httpLink(v.chapterprep_url, PRACTICE_DEFAULTS.chapterprep_url),
     chapterprep_note: homeText(v.chapterprep_note, PRACTICE_DEFAULTS.chapterprep_note, 300),
+    connect_url: httpLink(v.connect_url, PRACTICE_DEFAULTS.connect_url),
+    connect_note: homeText(v.connect_note, PRACTICE_DEFAULTS.connect_note, 300),
   };
 }
 
