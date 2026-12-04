@@ -533,6 +533,7 @@ function render() {
   renderOfficerSlideshows();
   renderOfficerResources();
   renderOfficerGeneral();
+  renderOfficerService();
   renderAudit();
   renderCustomization();
   renderOfficerPoints();
@@ -2951,7 +2952,7 @@ const HOME_PHOTO_CHOICES = [
 const HOME_LINK_CHOICES = [
   ['calendar', 'Calendar'], ['signup', 'Event Sign-Up'], ['forms', 'Forms'], ['updates', 'Announcements'], ['points', 'Points'],
   ['buddies', 'Buddy System'], ['resources', 'Meeting slides'], ['prep', 'Study & Prep'], ['general', 'General resources'],
-  ['event-quiz', 'Event quiz'], ['about', 'About the chapter'], ['officers', 'Officers and advisors (pop-up)'],
+  ['service', 'Volunteer & service'], ['event-quiz', 'Event quiz'], ['about', 'About the chapter'], ['officers', 'Officers and advisors (pop-up)'],
 ];
 const HOME_INTRO_PAGES = [['calendar', 'Calendar'], ['forms', 'Forms'], ['updates', 'Announcements'], ['resources', 'Meeting slides'], ['prep', 'Study & Prep'], ['general', 'General resources'], ['buddies', 'Buddy System']];
 let pendingHomePhotos = {};
@@ -3549,6 +3550,139 @@ function renderOfficerGeneral() {
     </div>
   `;
 }
+
+// ============== Officer: Volunteer & Service ============
+// Everything on the site's Volunteer & Service page (Resources menu): the
+// page text, the dated volunteer opportunities, and the organizations in
+// three sections. Saved as one setting (service_page) through the
+// customization route; the server cleans it (db.servicePage).
+const SERVICE_GROUP_CHOICES = [['all', 'Open to all high schoolers'], ['check', 'Check age or clearances first'], ['adult', 'Generally 18+']];
+const svcToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+function svcDateRow(d = {}) {
+  const past = d.date && (d.end_date || d.date) < svcToday();
+  return `<div class="svc-item" data-svc="date">
+    <div class="svc-item-head">
+      <strong>${esc(d.title || 'New date')}</strong>${past ? ' <span class="badge neutral">Past, hidden on the site</span>' : ''}
+      <span class="svc-item-tools">
+        <button class="btn small secondary" type="button" onclick="svcRemove(this)">Remove</button>
+      </span>
+    </div>
+    <div class="svc-grid">
+      <label>Date<input type="date" data-f="date" value="${esc(d.date || '')}" /></label>
+      <label>Last day (if it runs several days)<input type="date" data-f="end_date" value="${esc(d.end_date || '')}" /></label>
+      <label>Time<input data-f="time" maxlength="40" value="${esc(d.time || '')}" placeholder="e.g. 6-8 PM" /></label>
+      <label class="svc-wide">What it is<input data-f="title" maxlength="120" value="${esc(d.title || '')}" placeholder="e.g. PAWS Holiday Bingo" /></label>
+      <label class="svc-wide">Link<input data-f="url" maxlength="400" value="${esc(d.url || '')}" placeholder="https://..." /></label>
+      <label class="svc-wide">Note (optional)<input data-f="note" maxlength="200" value="${esc(d.note || '')}" placeholder="e.g. With Nittany Beagle Rescue" /></label>
+    </div>
+  </div>`;
+}
+function svcOrgRow(o = {}) {
+  return `<div class="svc-item" data-svc="org">
+    <div class="svc-item-head">
+      <strong>${esc(o.name || 'New organization')}</strong>
+      <span class="svc-item-tools">
+        <button class="btn small secondary" type="button" onclick="svcMove(this, -1)" aria-label="Move up">&uarr;</button>
+        <button class="btn small secondary" type="button" onclick="svcMove(this, 1)" aria-label="Move down">&darr;</button>
+        <button class="btn small secondary" type="button" onclick="svcRemove(this)">Remove</button>
+      </span>
+    </div>
+    <div class="svc-grid">
+      <label>Section<select data-f="group">${SERVICE_GROUP_CHOICES.map(([k, t]) => `<option value="${k}"${(o.group || 'all') === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+      <label>Name<input data-f="name" maxlength="100" value="${esc(o.name || '')}" placeholder="e.g. ClearWater Conservancy" /></label>
+      <label class="svc-wide">Link<input data-f="url" maxlength="400" value="${esc(o.url || '')}" placeholder="https://..." /></label>
+      <label class="svc-wide">Description<textarea data-f="text" rows="2" maxlength="400">${esc(o.text || '')}</textarea></label>
+      <label class="svc-wide">Contact (emails become links)<input data-f="contact" maxlength="200" value="${esc(o.contact || '')}" placeholder="e.g. Jane Doe, jdoe@example.org" /></label>
+    </div>
+  </div>`;
+}
+function renderOfficerService() {
+  const el = $('#tab-service');
+  if (!el) return;
+  const c = (state.config && state.config.service_page) || { intro: '', dates: [], orgs: [], groups: {} };
+  const g = c.groups || {};
+  el.innerHTML = `
+    <h2>Volunteer &amp; Service</h2>
+    <p class="hint">Everything on the site's Volunteer &amp; Service page (under Resources). Dates drop off the site on their own after their last day. Nothing changes on the site until you press Save.</p>
+    <div class="panel">
+      <div class="panel-head"><h3>Page text</h3></div>
+      <div class="form-row"><label>Line under the title</label><textarea id="svc-intro" rows="2" maxlength="300">${esc(c.intro || '')}</textarea></div>
+      <div class="form-row"><label>Dates heading</label><input id="svc-dates-title" maxlength="80" value="${esc(c.dates_title || '')}" /></div>
+      <div class="form-row"><label>Organizations heading</label><input id="svc-orgs-title" maxlength="80" value="${esc(c.orgs_title || '')}" /></div>
+      ${SERVICE_GROUP_CHOICES.map(([k, def]) => `
+        <div class="form-row"><label>Section: ${esc(def)}</label><input id="svc-g-${k}-title" maxlength="80" value="${esc((g[k] || {}).title || '')}" placeholder="${esc(def)}" /></div>
+        <div class="form-row"><label>Its note (optional)</label><input id="svc-g-${k}-note" maxlength="240" value="${esc((g[k] || {}).note || '')}" /></div>`).join('')}
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Volunteer dates</h3><button class="btn" type="button" onclick="svcAdd('dates')">+ Add date</button></div>
+      <div id="svc-dates" class="svc-list">${(c.dates || []).map(svcDateRow).join('')}</div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Organizations</h3><button class="btn" type="button" onclick="svcAdd('orgs')">+ Add organization</button></div>
+      <p class="hint" style="margin-top:0;">They show on the site in this order, within each section.</p>
+      <div id="svc-orgs" class="svc-list">${(c.orgs || []).map(svcOrgRow).join('')}</div>
+    </div>
+    <div class="settings-row svc-save-bar" style="gap:8px;">
+      <button class="btn" id="svc-save" type="button" onclick="saveServicePage()">Save</button>
+      <a class="btn secondary" href="/#service" target="_blank" rel="noopener">View the page</a>
+      <button class="btn secondary" type="button" onclick="resetServicePage()">Go back to the original</button>
+    </div>`;
+}
+window.svcAdd = function(which) {
+  const list = $(which === 'dates' ? '#svc-dates' : '#svc-orgs');
+  list.insertAdjacentHTML('beforeend', which === 'dates' ? svcDateRow() : svcOrgRow());
+  const added = list.lastElementChild;
+  added.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  const first = added.querySelector(which === 'dates' ? '[data-f="date"]' : '[data-f="name"]');
+  if (first) first.focus({ preventScroll: true });
+};
+window.svcRemove = function(btn) {
+  const item = btn.closest('.svc-item');
+  const name = item.querySelector('[data-f="title"], [data-f="name"]').value.trim();
+  if (name && !confirm(`Remove "${name}"? It leaves the site when you press Save.`)) return;
+  item.remove();
+};
+window.svcMove = function(btn, dir) {
+  const item = btn.closest('.svc-item');
+  const other = dir < 0 ? item.previousElementSibling : item.nextElementSibling;
+  if (!other) return;
+  if (dir < 0) other.before(item); else other.after(item);
+};
+const svcRead = (sel) => [...$$(sel + ' .svc-item')].map(item => Object.fromEntries([...item.querySelectorAll('[data-f]')].map(f => [f.dataset.f, f.value.trim()])));
+window.saveServicePage = async function() {
+  const btn = $('#svc-save');
+  try {
+    const dates = svcRead('#svc-dates').filter(d => d.date || d.title || d.url || d.note);
+    const orgs = svcRead('#svc-orgs').filter(o => o.name || o.url || o.text || o.contact);
+    for (const d of dates) {
+      if (!d.date || !d.title) throw new Error(`Every volunteer date needs a date and a "What it is". Check "${d.title || d.url || 'the one without a name'}".`);
+      if (d.end_date && d.end_date < d.date) throw new Error(`"${d.title}": the last day is before the first day.`);
+    }
+    for (const o of orgs) if (!o.name) throw new Error('Every organization needs a name.');
+    for (const x of [...dates, ...orgs]) if (x.url && !/^https?:\/\/\S+$/i.test(x.url)) throw new Error(`"${x.title || x.name}": links need to start with https://`);
+    const groups = {};
+    for (const [k] of SERVICE_GROUP_CHOICES) groups[k] = { title: $(`#svc-g-${k}-title`).value.trim(), note: $(`#svc-g-${k}-note`).value.trim() };
+    btn.disabled = true; btn.textContent = 'Saving...';
+    await api('PUT', '/api/settings/customization', { service_page: {
+      intro: $('#svc-intro').value,
+      dates_title: $('#svc-dates-title').value,
+      orgs_title: $('#svc-orgs-title').value,
+      groups, dates, orgs,
+    } });
+    await loadAll(); render();
+    alert('Saved. It shows on the site within about 15 seconds.');
+  } catch (e) {
+    alert(e.message);
+  } finally {
+    const b = $('#svc-save');
+    if (b) { b.disabled = false; b.textContent = 'Save'; }
+  }
+};
+window.resetServicePage = async function() {
+  if (!confirm('Put the whole Volunteer & Service page back to the original list (the chapter service calendar from December 2026)? Your changes are lost.')) return;
+  await api('PUT', '/api/settings/customization', { service_page: null });
+  await loadAll(); render();
+};
 
 window.toggleSlideshowArchived = async function(id, archived) {
   await api('PATCH', `/api/slideshows/${id}/archived`, { archived });

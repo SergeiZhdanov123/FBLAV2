@@ -13,6 +13,7 @@
 'use strict';
 
 const icons = {
+  heart: '<path d="M12 20.5s-7.5-4.6-7.5-10.1A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.8c0 5.5-7.5 10.1-7.5 10.1Z"/>',
   people: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c.5-3.4 2.7-5.3 5.5-5.3s5 1.9 5.5 5.3"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.3c2.5-.2 4.2 1.5 4.6 4.5"/>',
   home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18m-13 4h2m4 0h2"/>',
@@ -60,6 +61,7 @@ const NAV = [
   ['resources', 'slides', 'Meeting Resources'],
   ['prep', 'book', 'Study & Prep'],
   ['general', 'folder', 'General Resources'],
+  ['service', 'heart', 'Volunteer & Service'],
   ['points', 'trophy', 'Points'],
 ];
 // The three kinds of resource officers post, and where each one lives.
@@ -368,7 +370,7 @@ function renderNav() {
   const overview = NAV.slice(0, 4);
   if (signupOpen()) overview.splice(3, 0, SIGNUP_NAV); // after Forms
   if (buddyVisible()) overview.push(BUDDY_NAV);
-  const groups = [['Overview', overview], ['Resources', NAV.slice(4, 7)]];
+  const groups = [['Overview', overview], ['Resources', NAV.slice(4, 8)]];
   const link = ([id, ic, title]) => `<a href="#${id}" class="m-nav-item ${state.page === id ? 'active' : ''}" ${state.page === id ? 'aria-current="page"' : ''} title="${esc(title)}">${icon(ic)}<span>${esc(title)}</span></a>`;
   $('#navigation').innerHTML = groups.map(([label, items]) =>
     `<p class="m-nav-label">${label}</p><nav class="m-nav" aria-label="${label}">${items.map(link).join('')}</nav>`).join('') +
@@ -389,7 +391,7 @@ function renderNav() {
 }
 // Desktop: a top bar with the main pages and a Resources drop-down. Tablet
 // widths get the same links in a panel under the header (the Menu button).
-const RESOURCE_PAGES = ['resources', 'prep', 'general'];
+const RESOURCE_PAGES = ['resources', 'prep', 'general', 'service'];
 function renderTopNav() {
   const cur = (id) => (state.page === id ? ' aria-current="page"' : '');
   const pages = [['calendar', 'Calendar']];
@@ -397,7 +399,7 @@ function renderTopNav() {
   pages.push(['forms', 'Forms'], ['updates', 'Announcements']);
   if (pointsVisible()) pages.push(['points', 'Points']);
   if (buddyVisible()) pages.push(['buddies', 'Buddy System']);
-  const resLinks = [['resources', 'Meeting slides', 'Slides from every chapter meeting'], ['prep', 'Study & Prep', 'Event guides and Zoom recordings'], ['general', 'General resources', 'PA FBLA and national FBLA links']];
+  const resLinks = [['resources', 'Meeting slides', 'Slides from every chapter meeting'], ['prep', 'Study & Prep', 'Event guides and Zoom recordings'], ['general', 'General resources', 'PA FBLA and national FBLA links'], ['service', 'Volunteer & service', 'Service dates and places to volunteer']];
   const resActive = RESOURCE_PAGES.includes(state.page);
   $('#topnav').innerHTML = pages.map(([id, t]) => `<a href="#${id}" class="site-nav-link"${cur(id)}>${esc(t)}</a>`).join('') +
     `<div class="site-nav-drop${resActive ? ' is-active' : ''}">
@@ -1883,12 +1885,55 @@ function renderGeneral() {
   </section>`;
 }
 
+// ---------- Volunteer & Service (under Resources) ----------
+// Officers edit all of it in the portal's Volunteer & Service tab
+// (service_page). Dated items leave the page once their last day passes.
+const SERVICE_GROUP_KEYS = ['all', 'check', 'adult'];
+const serviceCfg = () => cfg().service_page || { intro: '', dates: [], orgs: [], groups: {} };
+// Escaped text with any email address turned into a mail link.
+const withMailLinks = (text) => esc(text).replace(/([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/g, '<a href="mailto:$1">$1</a>');
+function serviceDateRow(d) {
+  const when = d.end_date ? `${shortDate(d.date)} to ${shortDate(d.end_date)}` : shortDate(d.date);
+  const inner = `<span class="lk-when">${esc(when)}${d.time ? `<span class="lk-time">${esc(d.time)}</span>` : ''}</span>
+    <span class="lk-text"><span class="lk-title">${esc(d.title)}</span>${d.note ? `<span class="lk-note">${esc(d.note)}</span>` : ''}</span>`;
+  const url = safeUrl(d.url);
+  return url
+    ? `<li><a class="lk-row" href="${url}" target="_blank" rel="noopener">${inner}<span class="lk-go">Details${icon('external')}</span><span class="sr-only"> (opens in a new tab)</span></a></li>`
+    : `<li><div class="lk-row">${inner}<span></span></div></li>`;
+}
+function serviceOrgCard(o) {
+  const url = safeUrl(o.url);
+  return `<li class="sv-card">
+    <h4>${url ? `<a href="${url}" target="_blank" rel="noopener">${esc(o.name)}${icon('external')}<span class="sr-only"> (opens in a new tab)</span></a>` : esc(o.name)}</h4>
+    ${o.text ? `<p>${esc(o.text)}</p>` : ''}
+    ${o.contact ? `<p class="sv-contact"><span>Contact</span> ${withMailLinks(o.contact)}</p>` : ''}
+  </li>`;
+}
+function renderService() {
+  const c = serviceCfg();
+  const today = todayISO();
+  const upcoming = (c.dates || []).filter(d => (d.end_date || d.date) >= today);
+  const groups = SERVICE_GROUP_KEYS.map(k => [k, (c.groups || {})[k] || {}, (c.orgs || []).filter(o => o.group === k)]).filter(([, , list]) => list.length);
+  return `${heading('Volunteer &amp; Service', esc(c.intro || ''))}
+  <section class="m-section-card">
+    <h2 class="sv-title">${esc(c.dates_title || 'Upcoming volunteer dates')}</h2>
+    ${upcoming.length ? `<ul class="lk-list sv-dates">${upcoming.map(serviceDateRow).join('')}</ul>` : '<p class="lk-none">No dates right now. Check back soon.</p>'}
+  </section>
+  ${groups.length ? `<section class="m-section-card sv-orgs">
+    <h2 class="sv-title">${esc(c.orgs_title || 'Places to volunteer')}</h2>
+    ${groups.map(([k, g, list]) => `<div class="sv-group">
+      <h3>${esc(g.title || '')}</h3>${g.note ? `<p class="sv-group-note">${esc(g.note)}</p>` : ''}
+      <ul class="sv-grid">${list.map(serviceOrgCard).join('')}</ul>
+    </div>`).join('')}
+  </section>` : ''}`;
+}
+
 function render({ focus = false } = {}) {
   renderNav();
   const title = PAGE_TITLES[state.page] || 'Home';
   $('#breadcrumb').textContent = title;
   document.title = `${title} | ${chapterName()}`;
-  const pages = { home: renderHome, calendar: renderCalendar, forms: renderForms, updates: renderUpdates, resources: renderResources, prep: renderPrep, general: renderGeneral, points: renderPoints, 'event-quiz': renderEventQuiz, signup: renderSignup, buddies: renderBuddies };
+  const pages = { home: renderHome, calendar: renderCalendar, forms: renderForms, updates: renderUpdates, resources: renderResources, prep: renderPrep, general: renderGeneral, service: renderService, points: renderPoints, 'event-quiz': renderEventQuiz, signup: renderSignup, buddies: renderBuddies };
   const main = $('#main');
   main.innerHTML = (pages[state.page] || renderHome)();
   main.setAttribute('aria-busy', 'false');

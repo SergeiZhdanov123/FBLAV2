@@ -2075,3 +2075,17 @@ a.login-about { text-decoration: none; }
   .pts-edit-head, .pts-edit-row { grid-template-columns: 44px minmax(0, 1fr) 84px; gap: 8px; }
 }
 #tab-points a.btn, #tab-customization a.btn { text-decoration: none; }
+
+/* Officer: Volunteer & Service editor */
+.svc-list { display: flex; flex-direction: column; gap: 12px; }
+.svc-item { border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; background: #fbfcfe; }
+.svc-item-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.svc-item-tools { margin-left: auto; display: flex; gap: 4px; }
+.svc-item-tools .btn.small { margin-right: 0; }
+.svc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; }
+.svc-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 500; color: var(--muted); }
+.svc-grid input, .svc-grid select, .svc-grid textarea { padding: 7px 10px; border: 1px solid var(--border); border-radius: 4px; font: inherit; font-size: 14px; color: inherit; width: 100%; background: #fff; }
+.svc-grid input:focus, .svc-grid select:focus, .svc-grid textarea:focus { outline: none; border-color: var(--fbla-blue); }
+.svc-grid .svc-wide { grid-column: 1 / -1; }
+.svc-save-bar { position: sticky; bottom: 0; background: #fff; padding: 12px 16px; box-shadow: 0 -8px 16px -12px rgba(15,23,42,.25); border-radius: 8px 8px 0 0; margin-top: 16px; border-top: 1px solid var(--border); z-index: 2; }
+@media (max-width: 780px) { .svc-grid { grid-template-columns: 1fr; } .svc-item-tools { margin-left: 0; } }

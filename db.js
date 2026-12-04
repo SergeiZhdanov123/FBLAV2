@@ -1608,7 +1608,7 @@ function homeCardQueue(value) {
 // officer upload ("upload:<timestamp>", bytes in the home_photos collection).
 // A link is a page on the site (see HOME_LINK_PAGES) or an http(s) address.
 const HOME_PHOTOS = ['states-winners', 'states-hershey', 'states-stage', 'nationals-conference', 'nationals-delegation', 'regionals-awards', 'regionals-room', 'regionals-speaker'];
-const HOME_LINK_PAGES = ['calendar', 'signup', 'forms', 'updates', 'points', 'buddies', 'resources', 'prep', 'general', 'event-quiz', 'about', 'officers'];
+const HOME_LINK_PAGES = ['calendar', 'signup', 'forms', 'updates', 'points', 'buddies', 'resources', 'prep', 'general', 'service', 'event-quiz', 'about', 'officers'];
 const HOME_PHOTO_SLOTS = ['hero', 'box1', 'box2', 'box3'];
 const HOME_DEFAULTS = {
   hero: {
@@ -1764,6 +1764,107 @@ function practiceSites(value) {
   };
 }
 
+// ----- Volunteer & Service page (public #service, under Resources) -----
+// One setting (service_page). Unsaved = these defaults (the chapter's
+// service calendar PDF, Dec 2026); officers edit it from the portal's
+// Volunteer & Service tab. Saved lists replace the defaults entirely.
+// Dated items drop off the site on their own once their last day passes.
+const SERVICE_GROUPS = ['all', 'check', 'adult'];
+const SERVICE_DEFAULTS = {
+  intro: 'Places to volunteer around State College, and dates coming up. Contact the organization before you go.',
+  groups: {
+    all: { title: 'Open to all high schoolers', note: '' },
+    check: { title: 'Check age or clearances first', note: "These places haven't said whether high schoolers can volunteer, or they need clearances. Ask before you go." },
+    adult: { title: 'Generally 18+', note: 'Most of these need volunteers who are 18 or older.' },
+  },
+  dates_title: 'Upcoming volunteer dates',
+  orgs_title: 'Places to volunteer',
+  dates: [
+    { date: '2026-11-28', end_date: '2026-12-23', time: '', title: "Ring the bell at the Salvation Army's Red Kettles", url: 'https://volunteercentrecounty.org/volunteering-opportunities/ring-the-bells-at-our-red-kettles', note: '' },
+    { date: '2026-12-04', end_date: '', time: '5:30-6:30 PM', title: 'PAWS Holiday Bingo', url: 'https://www.centrecountypaws.org/events/bingo', note: '' },
+    { date: '2026-12-05', end_date: '', time: '11 AM-1 PM', title: 'Pet Photos with Santa', url: 'https://volunteercentrecounty.org/events/pet-photos-with-santa-dec-5th--sat-11-am--1-pm', note: 'With Nittany Beagle Rescue' },
+    { date: '2026-12-06', end_date: '', time: '10:30 AM-2 PM', title: 'Alternative Christmas Fair', url: 'https://volunteercentrecounty.org/events/alternative-christmas-fair-dec-6-2026-1030-am--2-pm', note: '' },
+    { date: '2026-12-10', end_date: '', time: '6-8 PM', title: 'International Holiday Potluck', url: 'https://volunteercentrecounty.org/events/international-holiday-potluck-dec-10-2026-68-pm', note: '' },
+    { date: '2026-12-11', end_date: '', time: '4-5 PM', title: 'Stuff a Squad Car toy drive', url: 'https://www.statecollegepa.us/?date=2-2-2026&contentId=1264f4fb-5be0-4c1b-958a-90bd83dc3aea', note: 'With the State College Police Department' },
+    { date: '2027-02-03', end_date: '', time: '6-8 PM', title: 'SCASD Reads', url: 'https://sites.google.com/scasd.org/scasdreads2023?usp=sharing', note: '' },
+  ],
+  orgs: [
+    { group: 'all', name: 'Key Club', url: '', text: '', contact: 'Allayn Beck, axs32@scasd.org' },
+    { group: 'all', name: 'State College Little Lions FFA', url: '', text: '', contact: 'Paul Heasley, plh11@scasd.org' },
+    { group: 'all', name: 'Nittany Track and Field Youth Running Club', url: '', text: '', contact: 'Mark Fedkin, ntfxc@gmail.com' },
+    { group: 'all', name: 'WPSU Penn State', url: 'https://wpsu.org/volunteer/', text: 'Ages 14-17 can volunteer when a parent, guardian, or responsible adult (21+) supervises. Help at events and answer phones during fundraisers.', contact: 'wpsuvolunteer@psu.edu' },
+    { group: 'all', name: "Shaver's Creek Environmental Center", url: 'https://www.shaverscreek.org/support/volunteer/', text: 'Animal care, grounds work, festivals, and programs, year-round. You need your own transportation.', contact: 'bjs192@psu.edu' },
+    { group: 'all', name: 'Bellefonte Youth Center', url: 'https://ccysb.com/services/youthcentersandcommunityoutreach/', text: 'A drop-in center for teens, open weekdays 3:30-7:30 PM. Volunteers help plan activities, cook, and mentor kids.', contact: 'Penny Horner, 814-206-4722' },
+    { group: 'all', name: 'Student Farm at Penn State', url: 'https://www.studentfarm.psu.edu/tour/', text: 'Open year-round for planting, weeding, and harvesting. Wear work clothes and closed-toe shoes.', contact: '' },
+    { group: 'all', name: 'ClearWater Conservancy', url: 'https://clearwaterconservancy.org/get-involved/volunteer/', text: 'Streambank planting, water cleanups, and event help. Training is provided.', contact: 'rhonda1@clearwaterconservancy.org' },
+    { group: 'all', name: 'Centre County Historical Society', url: 'https://centrehistory.org/volunteer', text: 'Greeters and docents at Centre Furnace Mansion (1-3 hour monthly shifts), plus grounds help.', contact: 'msorensen@centrefurnace.org' },
+    { group: 'all', name: 'The Arboretum at Penn State', url: 'https://arboretum.psu.edu/involvement/volunteer/', text: 'Trail work, invasive plant removal, and event staffing such as the Pumpkin Festival. 10-hour minimum. Apply through its volunteer form.', contact: '' },
+    { group: 'all', name: 'State College Community Theatre', url: 'https://scctonline.org/foh-volunteers/', text: "Box office, ushers, and backstage crew. Box office and usher volunteers get a free seat. Sock's Buskin Theatre Company also has ushering roles.", contact: '' },
+    { group: 'all', name: 'Centre LifeLink EMS', url: 'https://www.centrelifelink.com/volunteer/', text: 'You must be 16 or older.', contact: '' },
+    { group: 'all', name: 'Centre County PAWS', url: 'https://www.centrecountypaws.org/volunteer', text: 'You must volunteer with an adult.', contact: '' },
+    { group: 'check', name: 'Stormbreak Girls Group Home', url: 'https://ccysb.com/our-team/join-our-team/', text: 'Looking for positive role models for girls ages 12-19.', contact: 'Vanessa Szucs, vszucs@ccysb.com' },
+    { group: 'check', name: 'Discovery Space', url: 'https://volunteercentrecounty.org/volunteering-opportunities/exhibit-floor-weekday-volunteer', text: 'Help on the exhibit floor, at camps, and at birthday parties. Requires state police and child abuse clearances.', contact: '' },
+    { group: 'check', name: 'The Mommy Shoppe', url: 'https://themommyshoppe.weebly.com/about.html', text: 'Has had many student volunteers. Short training is provided.', contact: 'amemorysaved@hotmail.com' },
+    { group: 'check', name: 'Habitat for Humanity ReStore', url: 'https://www.habitat.org/restores/volunteer', text: 'Takes ongoing and one-time volunteers.', contact: 'restore@habitatgcc.org' },
+    { group: 'adult', name: 'CentrePeace', url: 'https://centrepeace.org/volunteers', text: '', contact: '' },
+    { group: 'adult', name: 'Centre Wildlife Care', url: 'https://centrewildlifecare.org/volunteer-%26-internships', text: '', contact: '' },
+    { group: 'adult', name: 'Meals on Wheels', url: 'https://scmow.org/volunteer', text: '', contact: '' },
+    { group: 'adult', name: 'Mid-State Literacy Council', url: 'https://mid-stateliteracycouncil.org/volunteer/', text: '', contact: '' },
+    { group: 'adult', name: 'State College Borough Community Engagement Office', url: 'https://www.statecollegepa.us/community-engagement-office', text: '', contact: '' },
+    { group: 'adult', name: 'Big Brothers Big Sisters', url: 'https://www.bbbs.org/get-involved/', text: 'An adult mentoring program.', contact: '' },
+    { group: 'adult', name: 'Centre Helps', url: 'https://www.centrehelps.org/apply-to-volunteer-today', text: 'Needs a three-semester commitment and a background check.', contact: '' },
+  ],
+};
+const isoDay = (v) => {
+  const t = String(v || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return '';
+  const d = new Date(`${t}T00:00:00Z`);
+  return !isNaN(d) && d.toISOString().slice(0, 10) === t ? t : '';
+};
+function servicePage(value) {
+  let v = value;
+  if (typeof v === 'string') { try { v = v ? JSON.parse(v) : {}; } catch (e) { v = {}; } }
+  if (!v || typeof v !== 'object' || Array.isArray(v)) v = {};
+  const rawDates = Array.isArray(v.dates) ? v.dates : SERVICE_DEFAULTS.dates;
+  const dates = rawDates.slice(0, 100).map(d => {
+    d = d && typeof d === 'object' ? d : {};
+    const date = isoDay(d.date);
+    const end = isoDay(d.end_date);
+    return {
+      date,
+      end_date: end && end > date ? end : '',
+      time: homeText(d.time, '', 40),
+      title: homeText(d.title, '', 120),
+      url: httpLink(d.url, ''),
+      note: homeText(d.note, '', 200),
+    };
+  }).filter(d => d.date && d.title).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 60);
+  const rawOrgs = Array.isArray(v.orgs) ? v.orgs : SERVICE_DEFAULTS.orgs;
+  const orgs = rawOrgs.slice(0, 150).map(o => {
+    o = o && typeof o === 'object' ? o : {};
+    return {
+      group: SERVICE_GROUPS.includes(o.group) ? o.group : 'all',
+      name: homeText(o.name, '', 100),
+      url: httpLink(o.url, ''),
+      text: homeText(o.text, '', 400),
+      contact: homeText(o.contact, '', 200),
+    };
+  }).filter(o => o.name).slice(0, 100);
+  const gIn = v.groups && typeof v.groups === 'object' ? v.groups : {};
+  const groups = {};
+  for (const k of SERVICE_GROUPS) {
+    const g = gIn[k] && typeof gIn[k] === 'object' ? gIn[k] : {};
+    const d = SERVICE_DEFAULTS.groups[k];
+    groups[k] = { title: homeText(g.title, d.title, 80) || d.title, note: homeText(g.note, d.note, 240) };
+  }
+  return {
+    intro: homeText(v.intro, SERVICE_DEFAULTS.intro, 300),
+    dates_title: homeText(v.dates_title, SERVICE_DEFAULTS.dates_title, 80) || SERVICE_DEFAULTS.dates_title,
+    orgs_title: homeText(v.orgs_title, SERVICE_DEFAULTS.orgs_title, 80) || SERVICE_DEFAULTS.orgs_title,
+    groups, dates, orgs,
+  };
+}
+
 const HOME_PHOTO_MAX_BYTES = 750 * 1024;
 async function setHomePhoto(slot, dataUrl) {
   await init();
@@ -1805,6 +1906,7 @@ function publicConfig(s) {
     // Points page on the site: shown unless an officer hides it (Points tab).
     points_visible: s.points_visible !== '0',
     practice_sites: practiceSites(s.practice_sites),
+    service_page: servicePage(s.service_page),
     // Hidden until an officer turns it on (Google Forms tab).
     event_quiz_visible: s.event_quiz_visible === '1',
     // Event Sign-Up page: shown on the hub only while officers have it open.
@@ -1897,7 +1999,7 @@ module.exports = {
   listSlideshows, addSlideshow, loadStudyLinks, deleteSlideshow, setSlideshowArchived, setSlideshowRecording, markSlideshowReviewed,
   setResourceCover, removeResourceCover, getResourceCover,
   homePage, HOME_DEFAULTS, HOME_PHOTOS, HOME_PHOTO_SLOTS, setHomePhoto, getHomePhoto,
-  pointsPage, POINTS_DEFAULTS, practiceSites, PRACTICE_DEFAULTS,
+  pointsPage, POINTS_DEFAULTS, practiceSites, PRACTICE_DEFAULTS, servicePage, SERVICE_DEFAULTS,
   publicHub, publicConfig, competitiveEvents, DEFAULT_COMPETITIVE_EVENTS, systemStats,
 };
 

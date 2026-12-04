@@ -583,6 +583,11 @@ app.put('/api/settings/customization', requireOfficer, ah(async (req, res) => {
     await db.setSetting('practice_sites', b.practice_sites === null ? '' : JSON.stringify(db.practiceSites(b.practice_sites)));
     changed.push(b.practice_sites === null ? 'practice sites reset' : 'practice sites');
   }
+  // Volunteer & Service page (sanitized in db.servicePage).
+  if (b.service_page !== undefined) {
+    await db.setSetting('service_page', b.service_page === null ? '' : JSON.stringify(db.servicePage(b.service_page)));
+    changed.push(b.service_page === null ? 'service page reset' : 'service page');
+  }
   if (b.home_card_queue !== undefined) { await db.setSetting('home_card_queue', JSON.stringify(db.homeCardQueue(b.home_card_queue))); changed.push('home card queue'); }
   if (b.chapter_name !== undefined) {
     await db.setSetting('chapter_name', String(b.chapter_name).trim().slice(0, 80));

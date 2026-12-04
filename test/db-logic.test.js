@@ -187,3 +187,31 @@ test('practiceSites: defaults, edits, blanks hide, bad links dropped', () => {
   assert.equal(db.practiceSites({ connect_url: 'javascript:alert(1)' }).connect_url, '');
   assert.deepEqual(db.publicConfig({}).practice_sites, d);
 });
+
+test('servicePage: defaults from the service calendar, saved lists replace them, bad input is cleaned', () => {
+  const d = db.servicePage(undefined);
+  assert.equal(d.dates.length, 7);
+  assert.equal(d.orgs.length, 24);
+  assert.deepEqual(Object.keys(d.groups), ['all', 'check', 'adult']);
+  assert.ok(d.dates.every((x, i, a) => !i || a[i - 1].date <= x.date), 'dates in order');
+  assert.ok(d.orgs.every(o => !o.url || /^https:\/\//.test(o.url)));
+  const s = db.servicePage(JSON.stringify({
+    intro: '  Hi  there ',
+    groups: { all: { title: '', note: 'n' }, adult: { title: 'Adults' } },
+    dates: [
+      { date: '2026-02-30', title: 'not a real day' },
+      { date: '2026-12-20', title: 'Later', url: 'javascript:alert(1)' },
+      { date: '2026-12-01', end_date: '2026-11-01', title: 'Earlier', url: 'https://ok.org/x' },
+      { date: '2026-12-02', title: '' },
+    ],
+    orgs: [{ name: 'A', group: 'nope', contact: 'a@b.org' }, { name: '', text: 'no name' }],
+  }));
+  assert.equal(s.intro, 'Hi there');
+  assert.deepEqual(s.dates.map(x => [x.title, x.end_date, x.url]), [['Earlier', '', 'https://ok.org/x'], ['Later', '', '']]);
+  assert.deepEqual(s.orgs, [{ group: 'all', name: 'A', url: '', text: '', contact: 'a@b.org' }]);
+  assert.equal(s.groups.all.title, 'Open to all high schoolers', 'a blank heading falls back');
+  assert.equal(s.groups.all.note, 'n');
+  assert.equal(s.groups.adult.title, 'Adults');
+  assert.deepEqual(db.servicePage({ dates: [], orgs: [] }).dates, [], 'an emptied list stays empty');
+  assert.ok(db.publicConfig({}).service_page.orgs.length, 'public config carries the page');
+});
