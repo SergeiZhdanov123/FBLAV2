@@ -1330,16 +1330,16 @@ app.post('/api/calendar/google-sync', requireOfficer, ah(async (req, res) => {
     if (!url) return res.status(400).json({ error: 'Connect a Google Calendar first (paste its public iCal link).' });
     const dryRun = !!req.body.dry_run;
     const events = parseIcs(await fetchIcs(url));
-    if (!events.length) return res.json({ dry_run: dryRun, parsed: 0, added: 0, updated: 0, unchanged: 0, skipped: 0, items: [] });
+    if (!events.length) return res.json({ dry_run: dryRun, parsed: 0, added: 0, updated: 0, unchanged: 0, already: 0, skipped: 0, items: [], already_items: [] });
     const result = await db.importCalendarItems(events, { dryRun, createdBy: 'Google Calendar sync' });
     if (!dryRun) {
       await db.setSetting('google_calendar_last_sync', JSON.stringify({
         at: new Date().toISOString(), parsed: events.length,
-        added: result.added, updated: result.updated, unchanged: result.unchanged,
+        added: result.added, updated: result.updated, unchanged: result.unchanged, already: result.already,
       }));
-      await db.logAudit(req.session.name, 'google_calendar_sync', `parsed=${events.length} added=${result.added} updated=${result.updated}`);
+      await db.logAudit(req.session.name, 'google_calendar_sync', `parsed=${events.length} added=${result.added} updated=${result.updated} already=${result.already}`);
     }
-    res.json({ dry_run: dryRun, parsed: events.length, ...result, items: result.items.slice(0, 12) });
+    res.json({ dry_run: dryRun, parsed: events.length, ...result, items: result.items.slice(0, 12), already_items: result.already_items.slice(0, 12) });
   } catch (e) { res.status(400).json({ error: e.message }); }
 }));
 

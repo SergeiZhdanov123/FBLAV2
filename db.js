@@ -1211,16 +1211,61 @@ async function deleteCalendarItem(id) {
   await init();
   await docRef('calendar_items', Number(id)).delete();
 }
+// The words of a calendar title that tell one date apart from another:
+// lower case, punctuation gone, and the words every chapter date shares
+// ("FBLA", "Meeting", "General"...) dropped. "FBLA Bingo Night" and
+// "Bingo Night" both become "bingo night"; "FBLA Meeting" and "General FBLA
+// Meeting" both become "" (a plain chapter meeting).
+const CAL_FILLER = new Set(['fbla', 'sh', 'shhs', 'meeting', 'meetings', 'general', 'chapter', 'club',
+  'the', 'a', 'an', 'and', 'of', 'for', 'at', 'our']);
+function calendarTitleWords(title) {
+  return String(title || '').toLowerCase()
+    .replace(/\bstate\s+high\b/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .split(' ')
+    .filter(w => w && !CAL_FILLER.has(w));
+}
+// Are these two titles the same date written two ways? Yes when their
+// telling words match, or one's words are all inside the other's ("Bingo"
+// vs "Bingo Night"). A plain meeting only matches another plain meeting, so
+// "Fundraising Meeting" never swallows "FBLA Meeting" on the same day.
+function sameCalendarTitle(a, b) {
+  const x = calendarTitleWords(a), y = calendarTitleWords(b);
+  if (!x.length || !y.length) return !x.length && !y.length;
+  const [small, big] = x.length <= y.length ? [x, y] : [y, x];
+  const bigSet = new Set(big);
+  return small.every(w => bigSet.has(w));
+}
+// A feed event's twin already on the chapter calendar: same title (as above)
+// on an overlapping day. Only items the feed doesn't already own are looked
+// at, so two separate Google events are never folded together.
+function findCalendarTwin(candidates, ev) {
+  const evEnd = ev.end_date || ev.date;
+  return candidates.find(c => {
+    if (!c.date) return false;
+    const cEnd = c.end_date || c.date;
+    return c.date <= evEnd && ev.date <= cEnd && sameCalendarTitle(c.title, ev.title);
+  }) || null;
+}
+
 // Bulk-import calendar events (e.g. from a Google Calendar iCal feed). Idempotent
 // by iCal UID: re-syncing updates changed events instead of duplicating them.
-// dryRun computes the plan without writing.
+// An event with no UID match is checked against the calendar by date and title
+// before it is added: a date an officer typed in by hand is left alone (counted
+// as already there), and an old synced copy whose Google event ID changed is
+// taken over and updated. dryRun computes the plan without writing.
 async function importCalendarItems(events, opts = {}) {
   await init();
   const list = Array.isArray(events) ? events : [];
   const existing = await getAll('calendar_items');
   const byUid = new Map();
   existing.forEach(c => { if (c.ics_uid) byUid.set(c.ics_uid, c); });
-  const result = { added: 0, updated: 0, unchanged: 0, skipped: 0, items: [] };
+  const feedUids = new Set(list.map(ev => ev.uid).filter(Boolean));
+  // Items no feed event owns: typed in by hand, or synced under a Google event
+  // ID that is no longer in the feed.
+  const unowned = existing.filter(c => !c.ics_uid || !feedUids.has(c.ics_uid));
+  const claimed = new Set();
+  const result = { added: 0, updated: 0, unchanged: 0, already: 0, skipped: 0, items: [], already_items: [] };
   for (const ev of list) {
     const title = String(ev.title || '').trim();
     if (!ev.date || !title) { result.skipped++; continue; }
@@ -1228,7 +1273,22 @@ async function importCalendarItems(events, opts = {}) {
     const description = ev.description || null;
     const location = ev.location || null;
     const end_date = (ev.end_date && ev.end_date > ev.date) ? ev.end_date : null;
-    const prior = ev.uid ? byUid.get(ev.uid) : null;
+    let prior = ev.uid ? byUid.get(ev.uid) : null;
+    if (!prior) {
+      const twin = findCalendarTwin(unowned.filter(c => !claimed.has(c.id)), { ...ev, title, end_date });
+      if (twin) {
+        claimed.add(twin.id);
+        if (!twin.ics_uid) {
+          // Typed in by an officer: keep their version, don't add a copy.
+          result.already++;
+          result.already_items.push({ title, date: ev.date, matched_title: twin.title, matched_date: twin.date });
+          continue;
+        }
+        // An earlier sync of this same event under an old Google ID: adopt it.
+        if (!opts.dryRun && ev.uid) await docRef('calendar_items', twin.id).update({ ics_uid: ev.uid });
+        prior = twin;
+      }
+    }
     if (prior) {
       const changed = prior.title !== title || prior.date !== ev.date ||
         (prior.end_date || null) !== end_date ||
@@ -1987,7 +2047,7 @@ module.exports = {
   listOfficers, leadershipTeam, getOfficerSessionState, officerCount, adminCount, addOfficer, updateOfficer, deleteOfficer,
   officerRoleLabel, findOfficerByLogin, verifyOfficerPassword,
   listAnnouncements, addAnnouncement, setAnnouncementPinned, deleteAnnouncement, ANNOUNCEMENT_CATEGORIES,
-  listCalendar, addCalendarItem, updateCalendarItem, deleteCalendarItem, importCalendarItems,
+  listCalendar, addCalendarItem, updateCalendarItem, deleteCalendarItem, importCalendarItems, sameCalendarTitle, findCalendarTwin,
   listOfficerCalendar, addOfficerCalendarItem, updateOfficerCalendarItem, deleteOfficerCalendarItem,
   listGoogleForms, addGoogleForm, updateGoogleForm, setGoogleFormOpen, setGoogleFormPopup, deleteGoogleForm,
   listTransactions, addTransaction, updateTransaction, deleteTransaction, getBalance,

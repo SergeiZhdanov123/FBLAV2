@@ -215,3 +215,26 @@ test('servicePage: defaults from the service calendar, saved lists replace them,
   assert.deepEqual(db.servicePage({ dates: [], orgs: [] }).dates, [], 'an emptied list stays empty');
   assert.ok(db.publicConfig({}).service_page.orgs.length, 'public config carries the page');
 });
+
+test('calendar sync: the same date written two ways counts as one', () => {
+  const same = db.sameCalendarTitle;
+  assert.equal(same('FBLA Bingo Night', 'Bingo Night'), true);
+  assert.equal(same('FBLA Bingo Night', 'Bingo'), true);
+  assert.equal(same('State High FBLA Bingo Night!', 'bingo night'), true);
+  assert.equal(same('General FBLA Meeting', 'FBLA Meeting'), true);
+  // A plain meeting is not the fundraising meeting or the event prep meeting.
+  assert.equal(same('FBLA Meeting', 'Fundraising Meeting'), false);
+  assert.equal(same('Event Prep Meeting', 'Fundraising Meeting'), false);
+  assert.equal(same('Holiday Party', 'Holiday Bash FBLA'), false);
+});
+
+test('calendar sync: a twin must be on an overlapping day', () => {
+  const items = [
+    { id: 1, title: 'FBLA Bingo Night', date: '2026-12-11' },
+    { id: 2, title: 'FBLA states', date: '2027-04-11', end_date: '2027-04-14' },
+  ];
+  assert.equal(db.findCalendarTwin(items, { title: 'Bingo Night', date: '2026-12-11' }).id, 1);
+  assert.equal(db.findCalendarTwin(items, { title: 'Bingo Night', date: '2026-12-12' }), null);
+  assert.equal(db.findCalendarTwin(items, { title: 'FBLA States', date: '2027-04-12' }).id, 2);
+  assert.equal(db.findCalendarTwin(items, { title: 'FBLA Meeting', date: '2026-12-11' }), null);
+});

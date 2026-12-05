@@ -1762,7 +1762,7 @@ function googleCalPanelHTML() {
         <div>
           <h3>Google Calendar</h3>
           <p class="hint" style="margin:2px 0 0;">${url
-            ? `Connected. Syncing pulls that calendar's events onto the chapter calendar. Re-syncing updates changed dates, it never duplicates.${last ? ` Last sync ${esc(relTime(String(last.at || '').replace('T', ' ').slice(0, 19)))}: ${last.added} added, ${last.updated} updated, ${last.unchanged} unchanged.` : ''}`
+            ? `Connected. Syncing pulls that calendar's events onto the chapter calendar. Re-syncing updates changed dates, and a date that's already on the chapter calendar (even one an officer typed in) is never added twice.${last ? ` Last sync ${esc(relTime(String(last.at || '').replace('T', ' ').slice(0, 19)))}: ${last.added} added, ${last.updated} updated, ${last.unchanged} unchanged${last.already ? `, ${last.already} already on the calendar` : ''}.` : ''}`
             : 'Connect a Google Calendar and its events flow onto the chapter calendar. In Google Calendar: Settings for your calendar, "Integrate calendar", copy the public iCal address.'}</p>
         </div>
         <span class="badge ${url ? 'paid' : 'neutral'}">${url ? 'Connected' : 'Not connected'}</span>
@@ -1801,9 +1801,11 @@ window.openGoogleCalConnect = function() {
 // Preview modal: shows what a sync would do; OK applies it for real.
 function showGoogleCalPreview(p, url) {
   const rows = (p.items || []).map(i => `<tr><td>${i.action === 'add' ? '<span class="badge paid">Add</span>' : '<span class="badge neutral">Update</span>'}</td><td>${esc(i.title)}</td><td>${esc(i.date)}</td></tr>`).join('');
+  const twins = (p.already_items || []).map(i => `<tr><td><span class="badge neutral">Skip</span></td><td>${esc(i.title)}<div class="hint" style="margin:2px 0 0;">Already on the calendar as "${esc(i.matched_title)}"${i.matched_date !== i.date ? ` (${esc(i.matched_date)})` : ''}</div></td><td>${esc(i.date)}</td></tr>`).join('');
   showModal('Google Calendar preview', `
-    <p class="hint">Found <strong>${p.parsed}</strong> event${p.parsed === 1 ? '' : 's'} in the feed: ${p.added} to add, ${p.updated} to update, ${p.unchanged} already up to date${p.skipped ? `, ${p.skipped} skipped (no date/title)` : ''}.</p>
+    <p class="hint">Found <strong>${p.parsed}</strong> event${p.parsed === 1 ? '' : 's'} in the feed: ${p.added} to add, ${p.updated} to update, ${p.unchanged} already up to date${p.already ? `, ${p.already} already on the calendar (added by an officer), so they won't be added again` : ''}${p.skipped ? `, ${p.skipped} skipped (no date/title)` : ''}.</p>
     ${rows ? `<table><thead><tr><th></th><th>Event</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table>${(p.added + p.updated) > (p.items || []).length ? `<p class="hint">Showing the first ${(p.items || []).length} changes.</p>` : ''}` : '<div class="empty">Everything is already in sync.</div>'}
+    ${twins ? `<p class="hint" style="margin-top:12px;">Not added, because they're already on the chapter calendar:</p><table><tbody>${twins}</tbody></table>` : ''}
   `, async () => {
     if (!(p.added + p.updated)) return true;
     try { await api('POST', '/api/calendar/google-sync', { ical_url: url || undefined, dry_run: false }); }
@@ -1818,7 +1820,7 @@ window.runGoogleCalSync = async function(dryRun) {
     const r = await api('POST', '/api/calendar/google-sync', { dry_run: !!dryRun });
     if (dryRun) { showGoogleCalPreview(r); return; }
     await loadAll(); render();
-    alert(`Synced: ${r.added} added, ${r.updated} updated, ${r.unchanged} unchanged.`);
+    alert(`Synced: ${r.added} added, ${r.updated} updated, ${r.unchanged} unchanged${r.already ? `, ${r.already} already on the calendar (not added again)` : ''}.`);
   } catch (e) { alert(e.message); }
 };
 
