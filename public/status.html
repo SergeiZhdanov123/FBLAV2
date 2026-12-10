@@ -105,7 +105,7 @@
 
     <div id="groups">
       <section class="group" aria-hidden="true">
-        <div class="group-head"><h2>Website</h2></div>
+        <div class="group-head"><h2>Frontend</h2></div>
         <div class="row"><div class="skeleton" style="width:40%"></div></div>
         <div class="row"><div class="skeleton" style="width:55%"></div></div>
         <div class="row"><div class="skeleton" style="width:35%"></div></div>
@@ -154,8 +154,8 @@
       };
       // Which rows go in which box.
       var GROUPS = [
-        ['Website', ['website', 'content', 'signup']],
-        ['Behind the scenes', ['database', 'points', 'calendar_sync']]
+        ['Frontend', ['website', 'content', 'signup']],
+        ['Backend', ['database', 'points', 'calendar_sync']]
       ];
       var $ = function (id) { return document.getElementById(id); };
       function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -210,7 +210,7 @@
       }
       function failed() {
         banner('down', 'Something is down', "The site's server didn't answer the status check.", 'Checked at ' + clock());
-        $('groups').innerHTML = '<section class="group"><div class="group-head"><h2>Website</h2><span>1 of 1 needs attention</span></div>' +
+        $('groups').innerHTML = '<section class="group"><div class="group-head"><h2>Backend</h2><span>1 of 1 needs attention</span></div>' +
           row({ key: 'server', name: 'Server', state: 'down', note: 'Not answering. Pages and chapter information may not load.' }) + '</section>';
       }
       // Checks once when the page opens, then only when someone presses Check again.
