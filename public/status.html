@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Site status | State High FBLA</title>
+  <title>Status | State High FBLA</title>
   <meta name="description" content="Whether the State High FBLA website is working right now." />
   <link rel="icon" href="favicon.ico" sizes="48x48" />
   <link rel="icon" type="image/png" href="favicon.png?v=2" sizes="512x512" />
@@ -12,89 +12,155 @@
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --blue: #003f87; --blue-dark: #002d63; --gold: #fdb913;
-      --ink: #1b2433; --muted: #5b6577; --line: #dfe4ec; --bg: #f4f6fa;
-      --ok: #1f7a4a; --ok-bg: #e7f4ec; --warn: #9a6200; --warn-bg: #fff4dc;
-      --down: #b42318; --down-bg: #fdecea; --off: #5b6577; --off-bg: #eef1f5;
+      --blue: #003f87; --navy: #0b2350; --gold: #fdb913;
+      --ink: #172033; --muted: #5d6779; --faint: #8a93a3; --line: #e2e6ed; --bg: #f5f6f8;
+      --ok: #1e8a4c; --slow: #c27c0e; --down: #c4321f; --off: #8a93a3;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 "Source Sans 3", system-ui, sans-serif; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 "Source Sans 3", system-ui, sans-serif; }
     a { color: var(--blue); }
-    .top { background: #fff; border-bottom: 1px solid var(--line); }
-    .top-inner { max-width: 820px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .brand { display: flex; align-items: center; gap: 10px; color: var(--blue); text-decoration: none; font: 700 18px "Montserrat", sans-serif; }
-    .brand img { width: 36px; height: 36px; object-fit: contain; }
-    .back { font-weight: 600; text-decoration: none; white-space: nowrap; }
-    .back:hover, .back:focus-visible { text-decoration: underline; }
-    main { max-width: 820px; margin: 0 auto; padding: 32px 20px 48px; }
-    h1 { font: 800 30px/1.2 "Montserrat", sans-serif; color: var(--blue-dark); margin: 0 0 6px; }
-    .lead { color: var(--muted); margin: 0 0 24px; }
-    .overall { display: flex; align-items: center; gap: 14px; padding: 18px 20px; border-radius: 10px; border: 1px solid var(--line); background: #fff; margin-bottom: 20px; }
-    .overall strong { font: 700 20px "Montserrat", sans-serif; display: block; }
-    .overall span.sub { color: var(--muted); font-size: 15px; }
-    .overall.ok { border-left: 6px solid var(--ok); }
-    .overall.problem { border-left: 6px solid var(--gold); }
-    .overall.down { border-left: 6px solid var(--down); }
-    .overall.loading { border-left: 6px solid var(--line); }
-    .big-dot { width: 18px; height: 18px; border-radius: 50%; flex: none; background: var(--line); }
-    .ok .big-dot { background: var(--ok); }
-    .problem .big-dot { background: var(--gold); }
-    .down .big-dot { background: var(--down); }
-    ul.checks { list-style: none; margin: 0; padding: 0; background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-    ul.checks li { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 16px 20px; border-top: 1px solid var(--line); }
-    ul.checks li:first-child { border-top: 0; }
-    .name { font-weight: 700; }
-    .note { color: var(--muted); font-size: 15px; }
-    .when { color: var(--muted); font-size: 14px; margin-top: 2px; }
-    .pill { flex: none; font-size: 14px; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
-    .pill.ok { color: var(--ok); background: var(--ok-bg); }
-    .pill.slow, .pill.problem { color: var(--warn); background: var(--warn-bg); }
-    .pill.down { color: var(--down); background: var(--down-bg); }
-    .pill.off { color: var(--off); background: var(--off-bg); }
-    .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; color: var(--muted); font-size: 15px; }
-    button { font: 600 15px "Source Sans 3", sans-serif; color: var(--blue); background: #fff; border: 1px solid var(--blue); border-radius: 8px; padding: 7px 14px; cursor: pointer; }
-    button:hover, button:focus-visible { background: var(--blue); color: #fff; }
-    button:disabled { opacity: .6; cursor: default; }
-    .help { margin-top: 28px; font-size: 15px; color: var(--muted); }
-    @media (max-width: 520px) {
-      h1 { font-size: 25px; }
-      ul.checks li { flex-direction: column; gap: 6px; }
-      .brand span { font-size: 16px; }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
+
+    /* Header */
+    .top { background: var(--navy); color: #fff; border-bottom: 4px solid var(--gold); }
+    .top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 18px; padding-bottom: 18px; }
+    .brand { display: flex; align-items: center; gap: 12px; color: #fff; text-decoration: none; }
+    .brand img { width: 38px; height: 38px; padding: 4px; background: #fff; border-radius: 8px; object-fit: contain; }
+    .brand b { font: 700 18px/1.1 "Montserrat", sans-serif; display: block; }
+    .brand small { font-size: 13px; color: #c9d3e6; letter-spacing: .06em; text-transform: uppercase; font-weight: 600; }
+    .back { color: #fff; font-weight: 600; font-size: 15px; text-decoration: none; border: 1px solid rgba(255,255,255,.35); border-radius: 8px; padding: 7px 12px; white-space: nowrap; }
+    .back:hover, .back:focus-visible { background: #fff; color: var(--navy); }
+
+    main.wrap { padding-top: 30px; padding-bottom: 36px; }
+
+    /* Overall banner */
+    .banner { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2px 14px; padding: 18px 22px; border-radius: 10px; color: #fff; background: var(--off); }
+    .banner.ok { background: var(--ok); }
+    .banner.problem { background: var(--slow); }
+    .banner.down { background: var(--down); }
+    .banner svg { flex: none; width: 30px; height: 30px; }
+    .banner h1 { margin: 0; font: 700 21px/1.25 "Montserrat", sans-serif; }
+    .banner p { margin: 1px 0 0; font-size: 15px; opacity: .92; }
+    .banner .stamp { text-align: right; font-size: 14px; opacity: .92; white-space: nowrap; }
+
+    /* Component groups */
+    .group { margin-top: 26px; background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .group-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; background: #fafbfc; border-bottom: 1px solid var(--line); }
+    .group-head h2 { margin: 0; font: 700 14px "Montserrat", sans-serif; letter-spacing: .04em; text-transform: uppercase; color: var(--navy); }
+    .group-head span { font-size: 14px; color: var(--muted); }
+    .row { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: center; padding: 15px 20px; border-top: 1px solid var(--line); }
+    .group-head + .row { border-top: 0; }
+    .row .name { font-weight: 700; font-size: 16px; }
+    .row .note { grid-column: 1; color: var(--muted); font-size: 15px; }
+    .row .meta { grid-column: 1; color: var(--faint); font-size: 13.5px; }
+    .state { grid-column: 2; grid-row: 1 / span 3; display: inline-flex; align-items: center; gap: 7px; font-weight: 700; font-size: 15px; white-space: nowrap; }
+    .state svg { width: 18px; height: 18px; flex: none; }
+    .state.ok { color: var(--ok); } .state.slow, .state.problem { color: var(--slow); }
+    .state.down { color: var(--down); } .state.off { color: var(--off); }
+    .skeleton { height: 14px; border-radius: 4px; background: #edf0f4; }
+
+    /* Bottom bar */
+    .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-top: 22px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; color: var(--muted); }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .legend i { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+    button.check { display: inline-flex; align-items: center; gap: 8px; font: 700 15px "Source Sans 3", sans-serif; color: #fff; background: var(--blue); border: 0; border-radius: 8px; padding: 10px 16px; cursor: pointer; }
+    button.check:hover, button.check:focus-visible { background: var(--navy); }
+    button.check:disabled { background: #6f86a8; cursor: default; }
+    button.check svg { width: 16px; height: 16px; }
+    button.check.spin svg { animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { button.check.spin svg { animation: none; } }
+
+    .help { margin: 28px 0 0; padding-top: 18px; border-top: 1px solid var(--line); font-size: 14.5px; color: var(--muted); }
+    footer { padding: 0 0 36px; font-size: 14px; color: var(--faint); }
+    footer a { color: var(--muted); }
+
+    @media (max-width: 600px) {
+      .brand b { font-size: 16px; }
+      .banner { grid-template-columns: auto 1fr; align-items: start; padding: 16px 18px; }
+      .banner svg { margin-top: 2px; }
+      .banner h1 { font-size: 19px; }
+      .banner .stamp { grid-column: 2; text-align: left; margin-top: 6px; }
+      .row { padding: 14px 16px; }
+      .group-head { padding: 11px 16px; }
+      .state { font-size: 14px; }
     }
   </style>
 </head>
 <body>
   <header class="top">
-    <div class="top-inner">
-      <a class="brand" href="/"><img src="FBLALogo.png" alt="" onerror="this.style.display='none'" /><span>State High FBLA</span></a>
-      <a class="back" href="/">&larr; Back to the site</a>
+    <div class="wrap">
+      <a class="brand" href="/"><img src="FBLALogo.png" alt="" onerror="this.style.display='none'" /><span><b>State High FBLA</b><small>Site status</small></span></a>
+      <a class="back" href="/">Back to the site</a>
     </div>
   </header>
-  <main>
-    <h1>Site status</h1>
-    <p class="lead">Whether each part of the chapter website is working right now.</p>
-    <div class="overall loading" id="overall" role="status" aria-live="polite">
-      <div class="big-dot"></div>
-      <div><strong>Checking…</strong><span class="sub">This takes a few seconds.</span></div>
+
+  <main class="wrap">
+    <div class="banner" id="banner" role="status" aria-live="polite">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>
+      <div><h1>Checking the site…</h1><p>This takes a few seconds.</p></div>
     </div>
-    <ul class="checks" id="checks" aria-label="Parts of the site"></ul>
-    <div class="foot">
-      <span id="checked">&nbsp;</span>
-      <button type="button" id="refresh">Check again</button>
+
+    <div id="groups">
+      <section class="group" aria-hidden="true">
+        <div class="group-head"><h2>Website</h2></div>
+        <div class="row"><div class="skeleton" style="width:40%"></div></div>
+        <div class="row"><div class="skeleton" style="width:55%"></div></div>
+        <div class="row"><div class="skeleton" style="width:35%"></div></div>
+      </section>
     </div>
-    <p class="help">Something not working that shows as fine here? Let an officer know.</p>
+
+    <div class="bar">
+      <div class="legend" aria-label="What the colors mean">
+        <span><i style="background:var(--ok)"></i>Working</span>
+        <span><i style="background:var(--slow)"></i>Slow or a problem</span>
+        <span><i style="background:var(--down)"></i>Not working</span>
+        <span><i style="background:var(--off)"></i>Off</span>
+      </div>
+      <button class="check" type="button" id="refresh">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
+        <span>Check again</span>
+      </button>
+    </div>
+
+    <p class="help">Something isn't working but shows as fine here? Let an officer know.</p>
   </main>
+
+  <footer class="wrap">State High FBLA &middot; <a href="/">sh-fbla.com</a></footer>
+
   <script>
     (function () {
-      var LABELS = { ok: 'Working', slow: 'Slow', problem: 'Problem', down: 'Not working', off: 'Off' };
+      var ICONS = {
+        ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+        warn: '<path d="M12 4l9 16H3z"/><path d="M12 10v4.5"/><path d="M12 17.6v.1"/>',
+        down: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+        off: '<path d="M6 12h12"/>'
+      };
+      var CIRCLED = {
+        ok: '<circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.3l3 3 6-6.3"/>',
+        problem: '<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5"/><path d="M12 17.5v.1"/>',
+        down: '<circle cx="12" cy="12" r="9.5"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>'
+      };
+      var STATES = {
+        ok: ['Working', 'ok'], slow: ['Slow', 'warn'], problem: ['Problem', 'warn'],
+        down: ['Not working', 'down'], off: ['Off', 'off']
+      };
       var OVERALL = {
         ok: ['Everything is working', 'All parts of the site are running normally.'],
-        problem: ['Mostly working', 'The site is up, but one part has a problem (see below).'],
-        down: ['Something is down', 'Part of the site isn\'t working right now (see below).']
+        problem: ['Mostly working', 'The site is up, but one part has a problem. Details below.'],
+        down: ['Something is down', "Part of the site isn't working right now. Details below."]
       };
+      // Which rows go in which box.
+      var GROUPS = [
+        ['Website', ['website', 'content', 'signup']],
+        ['Behind the scenes', ['database', 'points', 'calendar_sync']]
+      ];
       var $ = function (id) { return document.getElementById(id); };
       function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-      function when(iso) {
+      function svg(path, width) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (width || 2.6) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg>'; }
+      function ago(iso) {
         var d = new Date(iso);
         if (isNaN(d)) return '';
         var mins = Math.round((Date.now() - d) / 60000);
@@ -102,40 +168,71 @@
         if (mins < 60) return mins + ' min ago';
         var hrs = Math.round(mins / 60);
         if (hrs < 24) return hrs + (hrs === 1 ? ' hour ago' : ' hours ago');
-        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+        return 'on ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
       }
-      function showOverall(state, title, sub) {
-        $('overall').className = 'overall ' + state;
-        $('overall').innerHTML = '<div class="big-dot"></div><div><strong>' + esc(title) + '</strong><span class="sub">' + esc(sub) + '</span></div>';
+      function clock(iso) { return new Date(iso || Date.now()).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
+
+      function banner(state, title, sub, stamp) {
+        var b = $('banner');
+        b.className = 'banner ' + state;
+        b.innerHTML = svg(CIRCLED[state] || CIRCLED.problem, 2.2) +
+          '<div><h1>' + esc(title) + '</h1><p>' + esc(sub) + '</p></div>' +
+          (stamp ? '<div class="stamp">' + esc(stamp) + '</div>' : '');
+      }
+      function row(c) {
+        var st = STATES[c.state] || STATES.problem;
+        var meta = [];
+        if (c.at) meta.push((c.at_label || 'Updated') + ' ' + ago(c.at));
+        if (c.key === 'database' && typeof c.ms === 'number' && c.state !== 'down') meta.push('Answered in ' + c.ms + ' ms');
+        return '<div class="row"><div class="name">' + esc(c.name) + '</div>' +
+          '<span class="state ' + esc(c.state) + '">' + svg(ICONS[st[1]]) + esc(st[0]) + '</span>' +
+          '<div class="note">' + esc(c.note) + '</div>' +
+          (meta.length ? '<div class="meta">' + esc(meta.join(' · ')) + '</div>' : '') + '</div>';
       }
       function render(data) {
         var o = OVERALL[data.overall] || OVERALL.problem;
-        showOverall(data.overall, o[0], o[1]);
-        $('checks').innerHTML = (data.checks || []).map(function (c) {
-          var at = c.at ? '<div class="when">' + esc(c.at_label || 'Updated') + ' ' + esc(when(c.at)) + '</div>' : '';
-          return '<li><div><div class="name">' + esc(c.name) + '</div><div class="note">' + esc(c.note) + '</div>' + at + '</div>' +
-            '<span class="pill ' + esc(c.state) + '">' + esc(LABELS[c.state] || c.state) + '</span></li>';
+        banner(data.overall, o[0], o[1], 'Checked at ' + clock(data.checked_at));
+        var byKey = {};
+        (data.checks || []).forEach(function (c) { byKey[c.key] = c; });
+        var used = {};
+        var html = GROUPS.map(function (g) {
+          var rows = g[1].filter(function (k) { return byKey[k]; }).map(function (k) { used[k] = 1; return byKey[k]; });
+          if (!rows.length) return '';
+          var bad = rows.filter(function (c) { return c.state === 'down' || c.state === 'slow' || c.state === 'problem'; }).length;
+          return '<section class="group"><div class="group-head"><h2>' + esc(g[0]) + '</h2><span>' +
+            (bad ? bad + ' of ' + rows.length + ' need attention' : 'All working') + '</span></div>' +
+            rows.map(row).join('') + '</section>';
         }).join('');
-        $('checked').textContent = 'Checked ' + new Date(data.checked_at || Date.now()).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + '. Updates every minute.';
+        // Anything the server adds later still shows up.
+        var extra = (data.checks || []).filter(function (c) { return !used[c.key]; });
+        if (extra.length) html += '<section class="group"><div class="group-head"><h2>Other</h2></div>' + extra.map(row).join('') + '</section>';
+        $('groups').innerHTML = html;
       }
+      function failed() {
+        banner('down', 'Something is down', "The site's server didn't answer the status check.", 'Checked at ' + clock());
+        $('groups').innerHTML = '<section class="group"><div class="group-head"><h2>Website</h2><span>1 of 1 needs attention</span></div>' +
+          row({ key: 'server', name: 'Server', state: 'down', note: 'Not answering. Pages and chapter information may not load.' }) + '</section>';
+      }
+      // Checks once when the page opens, then only when someone presses Check again.
       function load() {
         var btn = $('refresh');
         btn.disabled = true;
+        btn.classList.add('spin');
+        btn.lastElementChild.textContent = 'Checking…';
         var ctrl = window.AbortController ? new AbortController() : null;
         var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 20000);
         fetch('/api/public/status?t=' + Date.now(), { headers: { Accept: 'application/json' }, signal: ctrl ? ctrl.signal : undefined })
           .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-          .then(render)
-          .catch(function () {
-            showOverall('down', 'Something is down', 'The site\'s server didn\'t answer the status check.');
-            $('checks').innerHTML = '<li><div><div class="name">Server</div><div class="note">Not answering. Pages and chapter information may not load.</div></div><span class="pill down">Not working</span></li>';
-            $('checked').textContent = 'Checked ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + '.';
-          })
-          .then(function () { clearTimeout(timer); btn.disabled = false; });
+          .then(render, failed)
+          .then(function () {
+            clearTimeout(timer);
+            btn.disabled = false;
+            btn.classList.remove('spin');
+            btn.lastElementChild.textContent = 'Check again';
+          });
       }
       $('refresh').addEventListener('click', load);
       load();
-      setInterval(function () { if (!document.hidden) load(); }, 60000);
     })();
   </script>
 </body>
