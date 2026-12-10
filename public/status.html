@@ -154,8 +154,8 @@
       };
       // Which rows go in which box.
       var GROUPS = [
-        ['Frontend', ['website', 'content', 'signup']],
-        ['Backend', ['database', 'points', 'calendar_sync']]
+        ['Frontend', ['website']],
+        ['Backend', ['database', 'content', 'signup', 'points', 'calendar_sync']]
       ];
       var $ = function (id) { return document.getElementById(id); };
       function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
