@@ -138,6 +138,8 @@ app.get('/officer', sendPage('officer.html'));
 // V1's parent-facing link; with no sign-up anywhere, both show the same page.
 app.get('/about', sendPage('index.html'));
 app.get('/aboutfbla', sendPage('index.html'));
+// Is everything working? Linked only from the footer.
+app.get('/status', sendPage('status.html'));
 
 // The public chapter calendar as a subscription feed (iCalendar). Members add
 // it once ("Add to your calendar") and their calendar app keeps it current.
@@ -216,6 +218,8 @@ const IS_SERVERLESS = !!process.env.VERCEL;
 // Only API routes need the database. Schema bootstrap is memoized in db.init().
 app.use('/api', async (req, res, next) => {
   if (req.path.startsWith('/google-sheets-backup')) return next();
+  // The status page reports a database outage itself instead of failing here.
+  if (req.path === '/public/status') return next();
   try {
     await db.init();
     // Not on a student's request: on Vercel this first backup blocks the
@@ -451,6 +455,102 @@ app.get('/api/public/hub', ah(async (req, res) => {
   const data = await publicCache.data;
   res.setHeader('Cache-Control', 'no-store');
   res.json(data);
+}));
+
+// ---- Status page (/status, linked only from the footer) ----
+// Is each part of the site working? Read-only checks, cached 30 seconds so a
+// refreshing visitor can't turn it into a stream of database reads. Nothing
+// private goes out: no links, no error messages, only working / not working
+// and when things were last updated.
+const STATUS_CACHE_MS = 30 * 1000;
+let statusCache = null;
+function withTimeout(promise, ms) {
+  return Promise.race([promise, new Promise((_, no) => setTimeout(() => no(new Error('timed out')), ms))]);
+}
+async function timedCheck(fn) {
+  const t0 = Date.now();
+  try {
+    const value = await withTimeout(Promise.resolve().then(fn), 8000);
+    return { ok: true, ms: Date.now() - t0, value };
+  } catch (e) {
+    return { ok: false, ms: Date.now() - t0 };
+  }
+}
+function parseSetting(v) { try { return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+async function buildStatus() {
+  const [dbCheck, hubCheck, signupCheck] = await Promise.all([
+    timedCheck(() => db.getSettings()),
+    timedCheck(() => {
+      // Same cached read the home page uses, so this rarely adds a database read.
+      if (!publicCache || Date.now() - publicCache.at > PUBLIC_CACHE_MS) {
+        const pending = Promise.all([db.publicHub(), buddy.publicBuddy()]).then(([hub, b]) => ({ ...hub, buddy: b }));
+        publicCache = { at: Date.now(), data: pending };
+        pending.catch(() => { if (publicCache && publicCache.data === pending) publicCache = null; });
+      }
+      return publicCache.data;
+    }),
+    timedCheck(() => signup.publicSignupState()),
+  ]);
+  const settings = dbCheck.ok ? dbCheck.value : {};
+  const slow = (c) => c.ms > 4000;
+  const checks = [];
+  checks.push({ key: 'website', name: 'Website', state: 'ok', note: 'Pages are loading.' });
+  checks.push({
+    key: 'database', name: 'Chapter database',
+    state: !dbCheck.ok ? 'down' : slow(dbCheck) ? 'slow' : 'ok',
+    note: !dbCheck.ok ? "The database isn't answering." : slow(dbCheck) ? 'Answering, but slowly.' : 'Answering normally.',
+    ms: dbCheck.ms,
+  });
+  checks.push({
+    key: 'content', name: 'Calendar, announcements and resources',
+    state: !hubCheck.ok ? 'down' : slow(hubCheck) ? 'slow' : 'ok',
+    note: !hubCheck.ok ? "This information isn't loading right now." : 'Loading normally.',
+  });
+  const st = signupCheck.ok ? signupCheck.value || {} : null;
+  checks.push({
+    key: 'signup', name: 'Event Sign-Up',
+    state: !signupCheck.ok ? 'down' : 'ok',
+    note: !signupCheck.ok ? "Sign-up isn't loading right now." : st.open ? 'Working. Sign-up is open.' : 'Working. Sign-up is closed right now.',
+  });
+  if (dbCheck.ok) {
+    const pointsCfg = parseSetting(settings.points_sheet) || {};
+    const pointsStatus = parseSetting(settings.points_sheet_status) || {};
+    const pointsOn = !!(pointsCfg.enabled && pointsCfg.sheet_id);
+    checks.push({
+      key: 'points', name: 'Points (from the Google Sheet)',
+      state: !pointsOn ? 'off' : pointsStatus.ok === false ? 'problem' : 'ok',
+      note: !pointsOn ? 'Not connected. Officers update points by hand.'
+        : pointsStatus.ok === false ? "The last update from the sheet didn't go through. Points shown may be out of date."
+        : 'Updating from the sheet.',
+      at: pointsOn ? (pointsStatus.changed_at || pointsStatus.checked_at || null) : null,
+      at_label: 'Last changed',
+    });
+    const calLast = parseSetting(settings.google_calendar_last_sync);
+    const calOn = !!String(settings.google_calendar_ical_url || '').trim();
+    checks.push({
+      key: 'calendar_sync', name: 'Google Calendar sync',
+      state: calOn ? 'ok' : 'off',
+      note: calOn ? 'Connected. Officers sync it from the officer portal.' : 'Not connected.',
+      at: calOn && calLast ? calLast.at || null : null,
+      at_label: 'Last synced',
+    });
+  }
+  const bad = checks.filter(c => c.state === 'down').length;
+  const warn = checks.filter(c => c.state === 'slow' || c.state === 'problem').length;
+  return {
+    overall: bad ? 'down' : warn ? 'problem' : 'ok',
+    checked_at: new Date().toISOString(),
+    checks,
+  };
+}
+app.get('/api/public/status', ah(async (req, res) => {
+  if (!statusCache || Date.now() - statusCache.at > STATUS_CACHE_MS) {
+    const pending = buildStatus();
+    statusCache = { at: Date.now(), data: pending };
+    pending.catch(() => { if (statusCache && statusCache.data === pending) statusCache = null; });
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(await statusCache.data);
 }));
 
 app.get('/api/me', ah(async (req, res) => {
